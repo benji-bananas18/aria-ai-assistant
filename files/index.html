@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ARIA — Asistente IA Personal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --accent: #6c63ff;
+      --accent2: #00d4aa;
+      --danger: #ff4d6d;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --border: rgba(108,99,255,0.2);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 280px 1fr 280px;
+      grid-template-rows: auto 1fr;
+    }
+
+    /* HEADER */
+    header {
+      grid-column: 1 / -1;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent2);
+      box-shadow: 0 0 8px var(--accent2);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .status-text { font-size: 0.75rem; color: var(--accent2); font-family: 'Space Mono', monospace; }
+    .header-time { margin-left: auto; font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+
+    /* LEFT PANEL — TASKS */
+    .panel {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 1rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .panel-right { border-right: none; border-left: 1px solid var(--border); }
+    .panel-title {
+      font-size: 0.65rem;
+      font-family: 'Space Mono', monospace;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .task-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .task-item:hover { border-color: var(--accent); transform: translateX(2px); }
+    .task-item.completed { opacity: 0.4; }
+    .task-item.completed .task-title { text-decoration: line-through; }
+    .task-title { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .task-meta { font-size: 0.7rem; font-family: 'Space Mono', monospace; color: var(--muted); }
+    .priority-badge {
+      display: inline-block;
+      font-size: 0.6rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .priority-alta { background: rgba(255,77,109,0.2); color: var(--danger); }
+    .priority-media { background: rgba(108,99,255,0.2); color: var(--accent); }
+    .priority-baja { background: rgba(0,212,170,0.2); color: var(--accent2); }
+    .empty-state { font-size: 0.8rem; color: var(--muted); text-align: center; padding: 2rem 0; }
+
+    /* MAIN CHAT */
+    main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-window {
+      flex: 1;
+      overflow-y: auto;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .message {
+      display: flex;
+      gap: 0.75rem;
+      max-width: 85%;
+      animation: fadeUp 0.3s ease;
+    }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    .message.user { align-self: flex-end; flex-direction: row-reverse; }
+    .avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .avatar-ai { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+    .avatar-user { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+    .bubble {
+      padding: 1rem 1.25rem;
+      border-radius: 16px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+    .bubble-ai {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+    }
+    .bubble-user {
+      background: var(--accent);
+      color: #fff;
+      border-top-right-radius: 4px;
+    }
+    .msg-time { font-size: 0.65rem; font-family: 'Space Mono', monospace; color: var(--muted); margin-top: 0.4rem; }
+    .typing { display: flex; gap: 4px; align-items: center; padding: 0.5rem 0; }
+    .typing span { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: bounce 1.2s infinite; }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+    /* INPUT AREA */
+    .input-area {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-end;
+    }
+    textarea {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      padding: 0.875rem 1rem;
+      resize: none;
+      outline: none;
+      min-height: 48px;
+      max-height: 120px;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: var(--accent); }
+    textarea::placeholder { color: var(--muted); }
+    .btn {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      font-size: 1.1rem;
+    }
+    .btn-send {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-send:hover { background: #5a52e0; transform: scale(1.05); }
+    .btn-voice {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-voice:hover { border-color: var(--accent2); color: var(--accent2); }
+    .btn-voice.recording {
+      background: rgba(255,77,109,0.15);
+      border-color: var(--danger);
+      color: var(--danger);
+      animation: pulse 1s infinite;
+    }
+
+    /* RIGHT PANEL — REMINDERS & INFO */
+    .reminder-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent2);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+    .reminder-text { font-size: 0.85rem; margin-bottom: 0.25rem; }
+    .reminder-time { font-size: 0.7rem; font-family: 'Space Mono', monospace; color: var(--accent2); }
+    .quick-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: all 0.2s;
+    }
+    .quick-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .voice-indicator {
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--danger);
+      font-family: 'Space Mono', monospace;
+    }
+    .voice-indicator.active { display: flex; }
+    .voice-bars { display: flex; gap: 2px; align-items: center; }
+    .voice-bar { width: 3px; background: var(--danger); border-radius: 2px; animation: voiceAnim 0.8s infinite; }
+    .voice-bar:nth-child(1) { height: 8px; }
+    .voice-bar:nth-child(2) { height: 16px; animation-delay: 0.1s; }
+    .voice-bar:nth-child(3) { height: 12px; animation-delay: 0.2s; }
+    .voice-bar:nth-child(4) { height: 20px; animation-delay: 0.15s; }
+    .voice-bar:nth-child(5) { height: 8px; animation-delay: 0.3s; }
+    @keyframes voiceAnim { 0%,100%{transform:scaleY(0.5)} 50%{transform:scaleY(1)} }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .panel { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ARIA</div>
+  <div class="status-dot"></div>
+  <span class="status-text">ACTIVO 24/7</span>
+  <div class="voice-indicator" id="voiceIndicator">
+    <div class="voice-bars">
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+    </div>
+    ESCUCHANDO...
+  </div>
+  <div class="header-time" id="headerTime"></div>
+</header>
+
+<!-- LEFT: TASKS -->
+<aside class="panel">
+  <div>
+    <p class="panel-title">// tareas activas</p>
+    <div id="taskList">
+      <div class="empty-state">Sin tareas aún.<br>Dile a ARIA que cree una.</div>
+    </div>
+  </div>
+</aside>
+
+<!-- CENTER: CHAT -->
+<main>
+  <div class="chat-window" id="chatWindow">
+    <div class="message">
+      <div class="avatar avatar-ai">AI</div>
+      <div>
+        <div class="bubble bubble-ai">
+          ¡Hola! Soy <strong>ARIA</strong>, tu asistente personal activo las 24 horas. 🤖<br><br>
+          Puedo ayudarte a:
+          <ul style="margin-top:0.5rem;padding-left:1.2rem;line-height:2">
+            <li>📋 Crear y gestionar tareas</li>
+            <li>⏰ Programar recordatorios</li>
+            <li>🔧 Automatizar procesos</li>
+            <li>💬 Responder preguntas</li>
+          </ul>
+          <br>¿Cómo puedo ayudarte hoy?
+        </div>
+        <div class="msg-time">ahora</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <button class="btn btn-voice" id="voiceBtn" title="Mantén para hablar" onclick="toggleVoice()">🎤</button>
+    <textarea
+      id="msgInput"
+      placeholder="Escribe o usa el micrófono para hablar..."
+      rows="1"
+      onkeydown="handleKey(event)"
+      oninput="autoResize(this)"
+    ></textarea>
+    <button class="btn btn-send" onclick="sendMessage()" title="Enviar">➤</button>
+  </div>
+</main>
+
+<!-- RIGHT: REMINDERS & QUICK ACTIONS -->
+<aside class="panel panel-right">
+  <div>
+    <p class="panel-title">// acciones rápidas</p>
+    <div style="display:flex;flex-direction:column;gap:0.5rem;">
+      <button class="quick-btn" onclick="quickSend('Crea una tarea pendiente para revisar mis correos hoy')">+ Nueva tarea</button>
+      <button class="quick-btn" onclick="quickSend('Ponme un recordatorio para las 9am mañana')">⏰ Recordatorio</button>
+      <button class="quick-btn" onclick="quickSend('Lista todas mis tareas pendientes')">📋 Ver tareas</button>
+      <button class="quick-btn" onclick="quickSend('¿Qué puedes automatizar por mí?')">🔧 Automatizar</button>
+      <button class="quick-btn" onclick="quickSend('Dame un resumen de mi día y mis prioridades')">📊 Mi resumen</button>
+    </div>
+  </div>
+  <div>
+    <p class="panel-title" style="margin-top:1rem">// recordatorios</p>
+    <div id="reminderList">
+      <div class="empty-state">Sin recordatorios.</div>
+    </div>
+  </div>
+</aside>
+
+<script>
+  let recognition = null;
+  let isRecording = false;
+
+  // Clock
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('headerTime').textContent =
+      now.toLocaleString('es-CL', {weekday:'short', hour:'2-digit', minute:'2-digit', second:'2-digit'}).toUpperCase();
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // Auto-resize textarea
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function quickSend(text) {
+    document.getElementById('msgInput').value = text;
+    sendMessage();
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('msgInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    addMessage(text, 'user');
+    input.value = '';
+    input.style.height = 'auto';
+
+    const typingId = addTyping();
+
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({message: text})
+      });
+      const data = await res.json();
+      removeTyping(typingId);
+
+      if (data.message) {
+        addMessage(data.message, 'ai');
+        speakResponse(data.message);
+      }
+      if (data.tasks) renderTasks(data.tasks);
+      if (data.reminders) renderReminders(data.reminders);
+
+    } catch (err) {
+      removeTyping(typingId);
+      addMessage('Error de conexión. Verifica que el servidor esté activo.', 'ai');
+    }
+  }
+
+  function addMessage(text, role) {
+    const chatWindow = document.getElementById('chatWindow');
+    const now = new Date().toLocaleTimeString('es-CL', {hour:'2-digit', minute:'2-digit'});
+    const isUser = role === 'user';
+
+    const msg = document.createElement('div');
+    msg.className = `message ${isUser ? 'user' : ''}`;
+    msg.innerHTML = `
+      <div class="avatar ${isUser ? 'avatar-user' : 'avatar-ai'}">${isUser ? 'TÚ' : 'AI'}</div>
+      <div>
+        <div class="bubble ${isUser ? 'bubble-user' : 'bubble-ai'}">${text.replace(/\n/g,'<br>')}</div>
+        <div class="msg-time">${now}</div>
+      </div>`;
+    chatWindow.appendChild(msg);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  }
+
+  function addTyping() {
+    const chatWindow = document.getElementById('chatWindow');
+    const id = 'typing-' + Date.now();
+    const el = document.createElement('div');
+    el.id = id;
+    el.className = 'message';
+    el.innerHTML = `
+      <div class="avatar avatar-ai">AI</div>
+      <div class="bubble bubble-ai"><div class="typing"><span></span><span></span><span></span></div></div>`;
+    chatWindow.appendChild(el);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+    return id;
+  }
+
+  function removeTyping(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  }
+
+  function renderTasks(taskArr) {
+    const container = document.getElementById('taskList');
+    if (!taskArr || !taskArr.length) {
+      container.innerHTML = '<div class="empty-state">Sin tareas aún.<br>Dile a ARIA que cree una.</div>';
+      return;
+    }
+    container.innerHTML = taskArr.map(t => `
+      <div class="task-item ${t.completed ? 'completed' : ''}" onclick="quickSend('Marca como completada la tarea número ${t.id}')">
+        <div class="task-title">${t.title}</div>
+        <div class="task-meta">
+          <span class="priority-badge priority-${t.priority}">${t.priority.toUpperCase()}</span>
+          ${t.due ? `<span style="margin-left:6px">${t.due}</span>` : ''}
+        </div>
+      </div>`).join('');
+  }
+
+  function renderReminders(reminderArr) {
+    const container = document.getElementById('reminderList');
+    if (!reminderArr || !reminderArr.length) {
+      container.innerHTML = '<div class="empty-state">Sin recordatorios.</div>';
+      return;
+    }
+    container.innerHTML = reminderArr.map(r => `
+      <div class="reminder-item">
+        <div class="reminder-text">${r.text}</div>
+        <div class="reminder-time">${r.time || ''} ${r.date || ''}</div>
+      </div>`).join('');
+  }
+
+  // VOICE RECOGNITION
+  function toggleVoice() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      alert('Tu navegador no soporta reconocimiento de voz. Usa Chrome.');
+      return;
+    }
+
+    if (isRecording) {
+      stopVoice();
+      return;
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRec();
+    recognition.lang = 'es-CL';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      isRecording = true;
+      document.getElementById('voiceBtn').classList.add('recording');
+      document.getElementById('voiceBtn').textContent = '⏹';
+      document.getElementById('voiceIndicator').classList.add('active');
+    };
+
+    recognition.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      document.getElementById('msgInput').value = transcript;
+      stopVoice();
+      sendMessage();
+    };
+
+    recognition.onerror = () => stopVoice();
+    recognition.onend = () => stopVoice();
+    recognition.start();
+  }
+
+  function stopVoice() {
+    isRecording = false;
+    if (recognition) { try { recognition.stop(); } catch(e){} }
+    document.getElementById('voiceBtn').classList.remove('recording');
+    document.getElementById('voiceBtn').textContent = '🎤';
+    document.getElementById('voiceIndicator').classList.remove('active');
+  }
+
+  // TEXT-TO-SPEECH
+  function speakResponse(text) {
+    if (!window.speechSynthesis) return;
+    const clean = text.replace(/<[^>]*>/g, '').replace(/[🤖📋⏰🔧💬]/g, '');
+    const maxLen = 200;
+    const utterance = new SpeechSynthesisUtterance(clean.slice(0, maxLen));
+    utterance.lang = 'es-ES';
+    utterance.rate = 1.05;
+    utterance.pitch = 1;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // Load initial data
+  fetch('/tasks').then(r => r.json()).then(renderTasks).catch(() => {});
+  fetch('/reminders').then(r => r.json()).then(renderReminders).catch(() => {});
+</script>
+</body>
+</html>
